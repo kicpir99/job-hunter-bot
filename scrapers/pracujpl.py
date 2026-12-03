@@ -70,12 +70,44 @@ class PracujPlScraper(BaseScraper):
                     existing.location = ", ".join(curr_locs[:3])
 
             offers = list(grouped.values())
-            logger.info(f"[{self.name}] Filtered and deduplicated down to {len(offers)} matching offers.")
+            logger.info(f"[{self.name}] Filtered and deduplicated down to {len(offers)} matching offers. Fetching details...")
+
+            for o in offers:
+                self._populate_offer_details(o)
 
         except Exception as e:
             logger.error(f"[{self.name}] Error during offer ingestion: {e}")
 
         return offers
+
+    def _populate_offer_details(self, offer: JobOffer) -> None:
+        """Fetches individual offer page to extract full description from dehydratedState textSections."""
+        try:
+            res = requests.get(offer.url, impersonate="safari15_5", timeout=10)
+            if res.status_code != 200:
+                return
+            idx = res.text.find('__NEXT_DATA__')
+            if idx == -1:
+                return
+            start = res.text.find('>', idx) + 1
+            end = res.text.find('</script>', start)
+            if end == -1:
+                return
+            data = json.loads(res.text[start:end])
+            queries = data.get("props", {}).get("pageProps", {}).get("dehydratedState", {}).get("queries", [])
+            for q in queries:
+                qd = q.get("state", {}).get("data", {})
+                if isinstance(qd, dict) and isinstance(qd.get("textSections"), list):
+                    parts = [
+                        s.get("plainText", "").strip()
+                        for s in qd["textSections"]
+                        if isinstance(s, dict) and s.get("plainText")
+                    ]
+                    if parts:
+                        offer.description = " ".join(" ".join(parts).split())
+                        return
+        except Exception as e:
+            logger.debug(f"[{self.name}] Failed to fetch details for {offer.id}: {e}")
 
     def _is_location_valid(self, offer: JobOffer) -> bool:
         if offer.is_remote:
