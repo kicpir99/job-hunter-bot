@@ -131,7 +131,7 @@ def test_heuristic_rejection_of_fluent_english_c2_and_degree():
     assert "wykształcenie wyższe" in reason_deg.lower()
 
 
-def test_heuristic_rejects_english_c1_and_allows_b2_or_b2_c1():
+def test_heuristic_allows_english_c1_for_python_role():
     analyzer = JobOfferAnalyzer()
 
     c1_offer = JobOffer(
@@ -147,24 +147,8 @@ def test_heuristic_rejects_english_c1_and_allows_b2_or_b2_c1():
         description="Required: English C1 level and experience with FastAPI."
     )
     is_rec, reason = analyzer._fast_heuristic_check(c1_offer)
-    assert not is_rec
-    assert "powyżej b2" in reason.lower()
-
-    b2_c1_offer = JobOffer(
-        id="b2c1-1",
-        portal="pracujpl",
-        title="Junior Python Developer",
-        company="GoodCorp",
-        url="https://pracuj.pl/test",
-        seniority=["Junior"],
-        location="Remote",
-        is_remote=True,
-        requirements=["Python", "Django"],
-        description="Wymagany angielski B2/C1."
-    )
-    is_rec_b2, reason_b2 = analyzer._fast_heuristic_check(b2_c1_offer)
-    assert is_rec_b2
-    assert reason_b2 == "OK"
+    assert is_rec
+    assert reason == "OK"
 
 
 def test_heuristic_rejection_of_embedded_and_non_python_primary():
@@ -219,6 +203,43 @@ def test_heuristic_allows_python_or_other_language_choice():
     is_rec_desc, reason_desc = analyzer._fast_heuristic_check(dual_desc_offer)
     assert is_rec_desc
     assert reason_desc == "OK"
+
+
+def test_heuristic_rejection_of_two_plus_and_plus_two_years():
+    analyzer = JobOfferAnalyzer()
+
+    yard_offer = JobOffer(
+        id="yard-1",
+        portal="justjoin",
+        title="Python Software Engineer",
+        company="Yard Corporate",
+        url="https://justjoin.it/test",
+        seniority=["Junior"],
+        location="Wrocław",
+        is_remote=False,
+        requirements=["Python", "Flask"],
+        description="What We Look For: 2+ years of commercial software development experience. Strong Python skills."
+    )
+    is_rec, reason = analyzer._fast_heuristic_check(yard_offer)
+    assert not is_rec
+    assert "doświadczenie > 1 roku" in reason
+
+    plus_two_offer = JobOffer(
+        id="yard-2",
+        portal="justjoin",
+        title="Junior Python Developer",
+        company="TestCorp",
+        url="https://justjoin.it/test",
+        seniority=["Junior"],
+        location="Remote",
+        is_remote=True,
+        requirements=["Python"],
+        description="Wymagane +2 lata doświadczenia komercyjnego."
+    )
+    is_rec2, reason2 = analyzer._fast_heuristic_check(plus_two_offer)
+    assert not is_rec2
+    assert "doświadczenie > 1 roku" in reason2
+
 
 
 

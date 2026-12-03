@@ -79,12 +79,34 @@ class JustJoinScraper(BaseScraper):
                     existing.location = ", ".join(curr_locs[:3])
 
             offers = list(grouped.values())
-            logger.info(f"[{self.name}] Filtered and deduplicated down to {len(offers)} matching offers.")
+            logger.info(f"[{self.name}] Filtered and deduplicated down to {len(offers)} matching offers. Fetching details...")
+
+            for o in offers:
+                self._populate_offer_details(o)
 
         except Exception as e:
             logger.error(f"[{self.name}] Error during offer ingestion: {e}")
 
         return offers
+
+    def _populate_offer_details(self, offer: JobOffer) -> None:
+        """Fetches individual offer page to extract full description from LD+JSON."""
+        try:
+            res = requests.get(offer.url, impersonate="safari15_5", timeout=10)
+            if res.status_code != 200:
+                return
+            blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', res.text, re.S)
+            for block in blocks:
+                try:
+                    data = json.loads(block)
+                    if isinstance(data, dict) and data.get("description"):
+                        clean_desc = re.sub(r"<[^>]+>", " ", data["description"])
+                        offer.description = " ".join(clean_desc.split())
+                        return
+                except Exception:
+                    continue
+        except Exception as e:
+            logger.debug(f"[{self.name}] Failed to fetch details for {offer.id}: {e}")
 
     def _is_location_valid(self, offer: JobOffer) -> bool:
         if offer.is_remote:
