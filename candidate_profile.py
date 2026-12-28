@@ -42,11 +42,11 @@ CANDIDATE_PROFILE = {
     # Core tech stack
     "core_technologies": [
         "Python 3", "AsyncIO", "OOP",
-        "Django", "Django REST Framework", "FastAPI", "Flask", "REST API",
-        "PostgreSQL", "SQLite", "SQL",
-        "Docker", "Git", "GitHub Actions", "Linux (Bash)",
-        "Celery", "Redis",
-        "TypeScript", "React", "Vite", "Tailwind CSS", "HTML5", "CSS3",
+        "Django", "Django REST Framework", "FastAPI", "Flask", "REST API", "Pydantic",
+        "PostgreSQL", "SQLite", "MariaDB", "SQL",
+        "Docker", "Git", "GitHub Actions", "Linux (Bash)", "Nginx", "pytest",
+        "Celery", "Redis", "Stripe API",
+        "TypeScript", "React", "Next.js", "Vite", "Tailwind CSS", "HTML5", "CSS3",
         "AI / LLM Integration", "PyQt6"
     ],
 

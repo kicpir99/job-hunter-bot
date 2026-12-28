@@ -241,5 +241,57 @@ def test_heuristic_rejection_of_two_plus_and_plus_two_years():
     assert "doświadczenie > 1 roku" in reason2
 
 
+def test_heuristic_ignores_calendar_years_and_company_age():
+    analyzer = JobOfferAnalyzer()
+
+    ccz_like = JobOffer(
+        id="ccz-1",
+        portal="justjoin",
+        title="AI & Automation Developer (Junior / Mid)",
+        company="CCZ GROUP",
+        url="https://justjoin.it/test",
+        seniority=["Junior"],
+        location="Remote",
+        is_remote=True,
+        requirements=["Python", "React", "SQL"],
+        description="Działamy w marketingu internetowym od 2008 roku, a od 2023 roku budujemy infrastrukturę AI. Produkcję zamykamy w III kwartale 2027 roku."
+    )
+    is_rec, reason = analyzer._fast_heuristic_check(ccz_like)
+    assert is_rec
+    assert reason == "OK"
+
+    company_age = JobOffer(
+        id="age-1",
+        portal="pracujpl",
+        title="Junior Python Developer",
+        company="OldCorp",
+        url="https://pracuj.pl/test",
+        seniority=["Junior"],
+        location="Remote",
+        is_remote=True,
+        requirements=["Python", "Django"],
+        description="Działamy na rynku od 15 lat i rozwijamy zespół Junior Python."
+    )
+    is_rec_age, reason_age = analyzer._fast_heuristic_check(company_age)
+    assert is_rec_age
+    assert reason_age == "OK"
+
+    still_rejected = JobOffer(
+        id="rej-1",
+        portal="pracujpl",
+        title="Junior Python Developer",
+        company="ExpCorp",
+        url="https://pracuj.pl/test",
+        seniority=["Junior"],
+        location="Remote",
+        is_remote=True,
+        requirements=["Python", "Django"],
+        description="Wymagane min. 2 lata doświadczenia komercyjnego w Pythonie."
+    )
+    is_rec_rej, reason_rej = analyzer._fast_heuristic_check(still_rejected)
+    assert not is_rec_rej
+    assert "doświadczenie > 1 roku" in reason_rej
+
+
 
 

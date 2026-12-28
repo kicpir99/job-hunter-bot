@@ -171,21 +171,31 @@ ZWRÓĆ WYŁĄCZNIE CZYSTY JSON:
 
         EXPERIENCE_EXCLUDE_PATTERNS = [
             # 1-3 years, 2-4 years, 3-5 lat, 2+ years, +2 lata
-            r'(?:[1-9]\s*[\-–—]\s*[2-9]|\+?[2-9]\+?)\s*(?:years?|lat|lata|roku|rok)\b',
+            r'(?<![\d.,])(?:[1-9]\s*[\-–—]\s*[2-9]|\+?[2-9]\+?)\s*(?:years?|lat|lata)\b',
             # min / minimum / co najmniej 2 lata / at least 2 years
-            r'(?:min\.?|minimum|co\s+najmniej|przynajmniej|at\s+least)\s*\+?[2-9]\s*(?:years?|lat|lata|roku|rok)\b',
-            # commercial experience / doświadczenia komercyjnego
-            r'(?:commercial\s+experience|do[sś]wiadczeni[ae]\s+komercyjn[a-z]*)\s*[:\-–]?\s*(?:min\.?|minimum)?\s*(?:[1-9]\s*[\-–—]\s*[2-9]|\+?[2-9]\+?)\s*(?:years?|lat|lata|roku|rok)?\b',
+            r'\b(?:min\.?|minimum|co\s+najmniej|przynajmniej|at\s+least)\s*\+?[2-9]\s*(?:years?|lat|lata)\b',
+            # commercial experience / doświadczenia komercyjnego: 2+ years / 2-3 lata
+            r'(?:commercial\s+experience|do[sś]wiadczeni[ae]\s+komercyjn[a-z]*)\s*[:\-–]?\s*(?:min\.?|minimum)?\s*(?<![\d.,])(?:[1-9]\s*[\-–—]\s*[2-9]|\+?[2-9]\+?)\s*(?:years?|lat|lata)?\b',
             # 2+ years of commercial / +2 lata doświadczenia komercyjnego
-            r'(?:[1-9]\s*[\-–—]\s*[2-9]|\+?[2-9]\+?)\s*(?:years?|lat|lata)?\s*(?:of\s+)?(?:commercial\s+(?:software\s+development\s+)?experience|do[sś]wiadczenia\s+komercyjnego)',
+            r'(?<![\d.,])(?:[1-9]\s*[\-–—]\s*[2-9]|\+?[2-9]\+?)\s*(?:years?|lat|lata)?\s*(?:of\s+)?(?:commercial\s+(?:software\s+development\s+)?experience|do[sś]wiadczenia\s+komercyjnego)',
+        ]
+
+        NON_EXPERIENCE_CONTEXT_PATTERNS = [
+            r'\b(?:dzia[łl]amy|istniejemy|jeste[śs]my|funkcjonujemy)\b',
+            r'\b(?:na\s+rynku|on\s+the\s+market|in\s+business|founded|since\s+20\d\d|od\s+(?:19|20)\d\d)\b',
+            r'\b(?:kwartale|do\s+ko[ńn]ca\s+roku|w\s+(?:19|20)\d\d)\b',
+            r'\b(?:studi[oó]w|student|urlop|paid\s+leave)\b',
         ]
 
         for pat in EXPERIENCE_EXCLUDE_PATTERNS:
-            match = re.search(pat, desc_and_reqs)
-            if match:
+            for match in re.finditer(pat, desc_and_reqs):
                 matched_snippet = match.group(0)
-                if not re.search(r'0\s*[\-–—]\s*[12]', matched_snippet):
-                    return False, f"Odrzucono automatycznie: wymagane doświadczenie > 1 roku ('{matched_snippet}')."
+                if re.search(r'0\s*[\-–—]\s*[12]', matched_snippet):
+                    continue
+                window = desc_and_reqs[max(0, match.start() - 45):min(len(desc_and_reqs), match.end() + 45)]
+                if any(re.search(ctx, window) for ctx in NON_EXPERIENCE_CONTEXT_PATTERNS):
+                    continue
+                return False, f"Odrzucono automatycznie: wymagane doświadczenie > 1 roku ('{matched_snippet}')."
 
         # 4. Role blacklist
         for bad_role in CANDIDATE_PROFILE.get("blacklisted_roles", []):
